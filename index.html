@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>របាយការណ៍ចំណាយប្រចាំថ្ងៃ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Hanuman:wght@400;700&family=Khmer+OS+Muol+Light&family=Khmer+OS+Siemreap&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: 'Khmer OS Siemreap', sans-serif;
+            background-color: #e5e7eb;
+            color: #1f2937;
+        }
+        h1 {
+            font-family: 'Khmer OS Muol Light', serif;
+        }
+        .container-shadow {
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05), 0 6px 6px rgba(0,0,0,0.05);
+        }
+        .table-row:nth-child(even) {
+            background-color: #f9fafb;
+        }
+        input, select {
+            border: 1px solid #d1d5db;
+        }
+        input:focus, select:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+        }
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+            .container-shadow {
+                box-shadow: none;
+                border: none;
+            }
+            #expenseForm, #printBtn, .action-cell, .notes-cell {
+                display: none;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            th, td {
+                border: 1px solid #ccc;
+                padding: 8px;
+                font-size: 12px;
+            }
+            .total-row {
+                font-weight: bold;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-5xl mx-auto bg-white p-6 md:p-10 rounded-3xl container-shadow border border-gray-200">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-center mb-2 text-gray-800">របាយការណ៍ចំណាយ</h1>
+        <p class="text-center text-gray-500 mb-8">បញ្ចូលកំណត់ត្រាចំណាយប្រចាំថ្ងៃរបស់អ្នក</p>
+
+        <!-- Expense Entry Form -->
+        <form id="expenseForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+            <div class="col-span-1 md:col-span-2 lg:col-span-1">
+                <label for="description" class="block text-gray-700 font-semibold mb-2">កាបរិយា</label>
+                <input type="text" id="description" name="description" placeholder="ឧទាហរណ៍: ថ្លៃសាំង" class="w-full px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300" required>
+            </div>
+            <div>
+                <label for="quantity" class="block text-gray-700 font-semibold mb-2">ចំនួន</label>
+                <div class="flex items-center space-x-2">
+                    <input type="number" id="quantity" name="quantity" min="1" value="1" class="w-full px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300" required>
+                    <select id="unit" name="unit" class="px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+                        <option value="ដុំ">ដុំ</option>
+                        <option value="គីឡូ">គីឡូ</option>
+                        <option value="លីត្រ">លីត្រ</option>
+                        <option value="ផ្សេងៗ">ផ្សេងៗ</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label for="unitPrice" class="block text-gray-700 font-semibold mb-2">តម្លៃរាយ (៛)</label>
+                <input type="number" id="unitPrice" name="unitPrice" min="0" step="0.01" class="w-full px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300" required>
+            </div>
+            <div>
+                <label for="totalPrice" class="block text-gray-700 font-semibold mb-2">តម្លៃសរុប (៛)</label>
+                <input type="text" id="totalPrice" name="totalPrice" readonly class="w-full px-4 py-2 rounded-xl bg-gray-100 text-gray-600 cursor-not-allowed">
+            </div>
+            <div>
+                <label for="date" class="block text-gray-700 font-semibold mb-2">កាបរិច្ឆេទ</label>
+                <input type="date" id="date" name="date" class="w-full px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300" required>
+            </div>
+            <div>
+                <label for="notes" class="block text-gray-700 font-semibold mb-2">ផ្សេងៗ</label>
+                <input type="text" id="notes" name="notes" placeholder="ផ្សេងៗ" class="w-full px-4 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+            </div>
+            <div class="lg:col-span-3 mt-4 flex justify-between space-x-4">
+                <button type="submit" id="submitBtn" class="flex-1 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:from-indigo-600 hover:to-indigo-700 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    បន្ថែម
+                </button>
+                <button type="button" id="printBtn" class="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                    បោះពុម្ពរបាយការណ៍
+                </button>
+            </div>
+        </form>
+
+        <!-- Expenses Table -->
+        <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">ល.រ</th>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">កាបរិយា</th>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">ចំនួន</th>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">តម្លៃរាយ (៛)</th>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">តម្លៃសរុប (៛)</th>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">កាបរិច្ឆេទ</th>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider notes-cell">ផ្សេងៗ</th>
+                        <th scope="col" class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider action-cell">សកម្មភាព</th>
+                    </tr>
+                </thead>
+                <tbody id="expenseTableBody" class="bg-white divide-y divide-gray-200">
+                    <!-- Expense rows will be added here -->
+                </tbody>
+                <tfoot id="expenseTableFooter" class="bg-gray-100 font-bold">
+                    <tr>
+                        <td colspan="4" class="px-4 py-3 text-right text-base text-gray-700">តម្លៃសរុបទាំងអស់:</td>
+                        <td id="grandTotal" class="px-4 py-3 text-left text-base text-indigo-700">៛0.00</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const expenseForm = document.getElementById('expenseForm');
+        const expenseTableBody = document.getElementById('expenseTableBody');
+        const quantityInput = document.getElementById('quantity');
+        const unitSelect = document.getElementById('unit');
+        const unitPriceInput = document.getElementById('unitPrice');
+        const totalPriceInput = document.getElementById('totalPrice');
+        const submitBtn = document.getElementById('submitBtn');
+        const printBtn = document.getElementById('printBtn');
+        const grandTotalDisplay = document.getElementById('grandTotal');
+        
+        // Check if running inside Telegram Web App
+        const tg = window.Telegram.WebApp;
+        const isTelegram = tg && tg.initData;
+
+        if (isTelegram) {
+            tg.ready();
+        }
+
+        let rowNumber = 1;
+        let editingRow = null;
+
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('date').value = today;
+
+        const calculateTotalPrice = () => {
+            const quantity = parseFloat(quantityInput.value) || 0;
+            const unitPrice = parseFloat(unitPriceInput.value) || 0;
+            const totalPrice = quantity * unitPrice;
+            totalPriceInput.value = totalPrice.toFixed(2);
+        };
+
+        const updateGrandTotal = () => {
+            let total = 0;
+            expenseTableBody.querySelectorAll('tr').forEach(row => {
+                const totalCell = row.querySelector('[data-total]');
+                if (totalCell) {
+                    total += parseFloat(totalCell.dataset.total);
+                }
+            });
+            grandTotalDisplay.innerText = `៛${total.toLocaleString('km-KH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        };
+
+        const addRowToTable = (data) => {
+            const { description, quantity, unit, unitPrice, totalPrice, date, notes } = data;
+            const quantityWithUnit = `${quantity} ${unit}`;
+
+            if (editingRow) {
+                // Update existing row
+                const cells = editingRow.querySelectorAll('td');
+                cells[1].innerText = description;
+                cells[2].innerText = quantityWithUnit;
+                cells[3].innerText = `៛${parseFloat(unitPrice).toLocaleString('km-KH')}`;
+                cells[4].innerText = `៛${parseFloat(totalPrice).toLocaleString('km-KH')}`;
+                cells[4].dataset.total = totalPrice;
+                cells[5].innerText = date;
+                cells[6].innerText = notes;
+                submitBtn.innerText = 'បន្ថែម';
+                editingRow = null;
+            } else {
+                // Add new row
+                const newRow = document.createElement('tr');
+                newRow.className = 'table-row hover:bg-gray-100 transition-colors duration-200';
+                newRow.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${rowNumber}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">${description}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">${quantityWithUnit}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">៛${parseFloat(unitPrice).toLocaleString('km-KH')}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-bold text-gray-900" data-total="${totalPrice}">៛${parseFloat(totalPrice).toLocaleString('km-KH')}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">${date}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700 notes-cell">${notes}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700 action-cell">
+                        <button type="button" class="edit-btn text-indigo-600 hover:text-indigo-900 mr-2 font-medium">កែប្រែ</button>
+                        <button type="button" class="delete-btn text-red-600 hover:text-red-900 font-medium">លុប</button>
+                    </td>
+                `;
+                expenseTableBody.appendChild(newRow);
+                rowNumber++;
+            }
+
+            updateGrandTotal();
+            expenseForm.reset();
+            document.getElementById('date').value = today;
+            totalPriceInput.value = '0.00';
+            calculateTotalPrice();
+        };
+
+        quantityInput.addEventListener('input', calculateTotalPrice);
+        unitPriceInput.addEventListener('input', calculateTotalPrice);
+        printBtn.addEventListener('click', () => window.print());
+        calculateTotalPrice();
+
+        expenseForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const formData = {
+                description: document.getElementById('description').value,
+                quantity: document.getElementById('quantity').value,
+                unit: unitSelect.value,
+                unitPrice: document.getElementById('unitPrice').value,
+                totalPrice: totalPriceInput.value,
+                date: document.getElementById('date').value,
+                notes: document.getElementById('notes').value,
+            };
+
+            if (!formData.description || !formData.quantity || !formData.unitPrice) {
+                alert('សូមបំពេញគ្រប់ប្រអប់ដែលត្រូវការ។');
+                if (isTelegram) tg.HapticFeedback.notificationOccurred('error');
+                return;
+            }
+
+            const dataForBackend = {
+                description: formData.description,
+                quantity: parseFloat(formData.quantity),
+                unit_price: parseFloat(formData.unitPrice),
+                notes: formData.notes,
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'កំពុងដំណើរការ...';
+
+            if (isTelegram) {
+                tg.sendData(JSON.stringify(dataForBackend));
+                tg.HapticFeedback.notificationOccurred('success');
+                addRowToTable(formData); // Update UI immediately in Telegram mode
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'បន្ថែម';
+            } else {
+                // Browser mode: submit via fetch
+                dataForBackend.userId = 0; // Use a default user ID for browser submissions
+                try {
+                    const response = await fetch('/submit_expense', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dataForBackend)
+                    });
+                    const result = await response.json();
+                    if (!response.ok) {
+                        throw new Error(result.message || 'Unknown error');
+                    }
+                    alert('Expense saved successfully!');
+                    addRowToTable(formData); // Update UI only on successful save
+                } catch (error) {
+                    console.error('Submission error:', error);
+                    alert(`Failed to save expense: ${error.message}`);
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = 'បន្ថែម';
+                }
+            }
+        });
+
+        // Event delegation for delete and edit buttons (remains the same)
+        expenseTableBody.addEventListener('click', (event) => {
+            if (event.target.classList.contains('delete-btn')) {
+                const row = event.target.closest('tr');
+                row.remove();
+                let currentRow = 1;
+                expenseTableBody.querySelectorAll('tr').forEach(r => {
+                    r.querySelector('td:first-child').innerText = currentRow++;
+                });
+                rowNumber = currentRow;
+                updateGrandTotal();
+            }
+
+            if (event.target.classList.contains('edit-btn')) {
+                editingRow = event.target.closest('tr');
+                const cells = editingRow.querySelectorAll('td');
+                document.getElementById('description').value = cells[1].innerText;
+                const [quantity, unit] = cells[2].innerText.split(' ');
+                document.getElementById('quantity').value = quantity;
+                unitSelect.value = unit;
+                document.getElementById('unitPrice').value = cells[3].innerText.replace(/[៛,]/g, '').trim();
+                document.getElementById('date').value = cells[5].innerText;
+                document.getElementById('notes').value = cells[6].innerText;
+                calculateTotalPrice();
+                submitBtn.innerText = 'កែប្រែ';
+            }
+        });
+    });
+    </script>
+</body>
+</html>
